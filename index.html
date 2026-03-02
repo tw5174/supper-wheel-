@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Supper Wheel 🍽️</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a1a1a;
+    --chalk: #f5f0e8;
+    --accent: #e8934a;
+    --card: #252525;
+    --border: #3a3a3a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--chalk);
+    font-family: 'Lato', sans-serif;
+    min-height: 100vh;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+  h1 { font-family:'Caveat',cursive; font-size:2.8rem; font-weight:700; text-align:center; padding:1.5rem 1rem 0.3rem; letter-spacing:1px; }
+  h1 span { color:var(--accent); }
+  .subtitle { text-align:center; font-family:'Caveat',cursive; font-size:1.2rem; color:#888; margin-bottom:1.2rem; }
+
+  .top-bar { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:0.5rem; padding:0 1rem 1.5rem; }
+  .filter-btn { background:transparent; border:2px solid var(--border); color:#aaa; padding:0.4rem 1rem; border-radius:2rem; cursor:pointer; font-family:'Caveat',cursive; font-size:1.05rem; transition:all 0.2s; }
+  .filter-btn:hover { border-color:var(--accent); color:var(--chalk); }
+  .filter-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .add-recipe-btn { background:transparent; border:2px dashed var(--accent); color:var(--accent); padding:0.4rem 1rem; border-radius:2rem; cursor:pointer; font-family:'Caveat',cursive; font-size:1.05rem; transition:all 0.2s; }
+  .add-recipe-btn:hover { background:var(--accent); color:#fff; }
+
+  .main { display:flex; flex-direction:column; align-items:center; gap:1.5rem; padding:0 1rem 3rem; }
+  .wheel-section { display:flex; flex-direction:column; align-items:center; gap:1.2rem; }
+  .wheel-wrapper { position:relative; width:340px; height:340px; }
+  .wheel-wrapper canvas { border-radius:50%; box-shadow:0 0 40px rgba(232,147,74,0.3), 0 0 0 6px #333; }
+  .wheel-pointer { position:absolute; top:-18px; left:50%; transform:translateX(-50%); width:0; height:0; border-left:14px solid transparent; border-right:14px solid transparent; border-top:28px solid var(--accent); filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5)); z-index:10; }
+  .spin-btn { background:var(--accent); color:#fff; border:none; padding:0.85rem 2.5rem; border-radius:2rem; font-family:'Caveat',cursive; font-size:1.5rem; cursor:pointer; letter-spacing:1px; box-shadow:0 4px 20px rgba(232,147,74,0.4); transition:transform 0.15s, box-shadow 0.15s; }
+  .spin-btn:hover { transform:scale(1.05); box-shadow:0 6px 28px rgba(232,147,74,0.5); }
+  .spin-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+
+  /* MODALS */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.78); backdrop-filter:blur(5px); display:flex; align-items:center; justify-content:center; z-index:100; opacity:0; pointer-events:none; transition:opacity 0.3s; }
+  .modal-overlay.open { opacity:1; pointer-events:all; }
+
+  .modal { background:var(--card); border:1px solid var(--border); border-radius:1.4rem; padding:2rem; width:90%; max-width:500px; max-height:85vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.6); transform:scale(0.92) translateY(20px); transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1); position:relative; }
+  .modal-overlay.open .modal { transform:scale(1) translateY(0); }
+  .modal-close { position:absolute; top:1rem; right:1rem; background:#333; border:none; color:#aaa; width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:1.1rem; display:flex; align-items:center; justify-content:center; transition:background 0.2s, color 0.2s; }
+  .modal-close:hover { background:var(--accent); color:#fff; }
+
+  .recipe-tag { display:inline-block; background:var(--accent); color:#fff; font-family:'Caveat',cursive; font-size:0.95rem; padding:0.2rem 0.8rem; border-radius:1rem; margin-bottom:0.8rem; }
+  .custom-badge { display:inline-block; background:#3a3a3a; color:#888; font-size:0.7rem; padding:0.1rem 0.5rem; border-radius:0.5rem; margin-left:0.5rem; vertical-align:middle; }
+  .recipe-name { font-family:'Caveat',cursive; font-size:2.2rem; font-weight:700; margin-bottom:0.4rem; line-height:1.2; }
+  .recipe-desc { font-size:0.9rem; color:#aaa; margin-bottom:1.2rem; line-height:1.5; }
+  .recipe-time { display:flex; gap:1rem; margin-bottom:1.2rem; flex-wrap:wrap; }
+  .recipe-time span { font-size:0.85rem; color:#888; background:#1e1e1e; padding:0.3rem 0.7rem; border-radius:0.5rem; }
+  .recipe-time span b { color:#ccc; }
+  .recipe-section-title { font-family:'Caveat',cursive; font-size:1.2rem; color:var(--accent); margin-bottom:0.4rem; border-bottom:1px dashed var(--border); padding-bottom:0.3rem; }
+  .recipe-ingredients { margin-bottom:1.2rem; }
+  .recipe-ingredients li, .recipe-steps li { font-size:0.88rem; color:#ccc; margin-bottom:0.3rem; padding-left:1.2rem; position:relative; line-height:1.5; }
+  .recipe-ingredients li::before { content:"•"; position:absolute; left:0; color:var(--accent); }
+  .recipe-steps { counter-reset:step; }
+  .recipe-steps li { counter-increment:step; }
+  .recipe-steps li::before { content:counter(step)"."; position:absolute; left:0; color:var(--accent); font-weight:700; }
+  .modal-spin-again { margin-top:1.5rem; width:100%; background:transparent; border:2px solid var(--accent); color:var(--accent); padding:0.6rem; border-radius:2rem; font-family:'Caveat',cursive; font-size:1.2rem; cursor:pointer; transition:all 0.2s; }
+  .modal-spin-again:hover { background:var(--accent); color:#fff; }
+
+  /* ADD RECIPE FORM */
+  .add-modal h2 { font-family:'Caveat',cursive; font-size:2rem; margin-bottom:1.5rem; }
+  .form-group { margin-bottom:1rem; }
+  .form-group label { display:block; font-family:'Caveat',cursive; font-size:1.1rem; color:var(--accent); margin-bottom:0.3rem; }
+  .form-group input, .form-group select, .form-group textarea { width:100%; background:#1e1e1e; border:1px solid var(--border); color:var(--chalk); border-radius:0.6rem; padding:0.6rem 0.8rem; font-family:'Lato',sans-serif; font-size:0.9rem; outline:none; transition:border-color 0.2s; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color:var(--accent); }
+  .form-group textarea { resize:vertical; min-height:80px; }
+  .form-group select option { background:#1e1e1e; }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:0.8rem; }
+  .form-hint { font-size:0.78rem; color:#666; margin-top:0.25rem; }
+  .form-submit { margin-top:1.2rem; width:100%; background:var(--accent); border:none; color:#fff; padding:0.75rem; border-radius:2rem; font-family:'Caveat',cursive; font-size:1.3rem; cursor:pointer; transition:opacity 0.2s; }
+  .form-submit:hover { opacity:0.85; }
+  .color-options { display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.4rem; }
+  .color-dot { width:26px; height:26px; border-radius:50%; cursor:pointer; border:3px solid transparent; transition:border-color 0.15s, transform 0.15s; }
+  .color-dot:hover { transform:scale(1.15); }
+  .color-dot.selected { border-color:#fff; transform:scale(1.1); }
+  .form-error { color:#e05c5c; font-size:0.85rem; min-height:1.2rem; margin-bottom:0.3rem; }
+</style>
+</head>
+<body>
+
+<h1>🍽️ What's for <span>Supper?</span></h1>
+<p class="subtitle">spin the wheel & let fate decide</p>
+
+<div class="top-bar" id="topBar"></div>
+
+<div class="main">
+  <div class="wheel-section">
+    <div class="wheel-wrapper">
+      <div class="wheel-pointer"></div>
+      <canvas id="wheel" width="340" height="340"></canvas>
+    </div>
+    <button class="spin-btn" id="spinBtn" onclick="spin()">🎲 Spin!</button>
+  </div>
+</div>
+
+<!-- RECIPE RESULT MODAL -->
+<div class="modal-overlay" id="recipeModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeRecipeModal()">✕</button>
+    <div id="recipeContent"></div>
+    <button class="modal-spin-again" onclick="closeRecipeModal(); setTimeout(spin,300);">🎲 Spin Again</button>
+  </div>
+</div>
+
+<!-- ADD RECIPE MODAL -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal add-modal">
+    <button class="modal-close" onclick="closeAddModal()">✕</button>
+    <h2>➕ Add Your Recipe</h2>
+    <div class="form-group">
+      <label>Recipe Name</label>
+      <input type="text" id="f-name" placeholder="e.g. Mum's Lamb Roast">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Category</label>
+        <select id="f-category">
+          <option value="pasta">🍝 Pasta</option>
+          <option value="chicken">🍗 Chicken</option>
+          <option value="beef">🥩 Beef</option>
+          <option value="veggie">🥦 Veggie</option>
+          <option value="fish">🐟 Fish</option>
+          <option value="other">🍲 Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Wheel Colour</label>
+        <div class="color-options" id="colorPicker"></div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Short Description</label>
+      <input type="text" id="f-desc" placeholder="A quick tagline for the recipe">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Prep Time</label>
+        <input type="text" id="f-prep" placeholder="e.g. 15 min">
+      </div>
+      <div class="form-group">
+        <label>Cook Time</label>
+        <input type="text" id="f-cook" placeholder="e.g. 30 min">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Ingredients</label>
+      <textarea id="f-ingredients" placeholder="One ingredient per line&#10;500g chicken thighs&#10;1 onion, diced&#10;..."></textarea>
+      <p class="form-hint">Enter one ingredient per line</p>
+    </div>
+    <div class="form-group">
+      <label>Method Steps</label>
+      <textarea id="f-steps" placeholder="One step per line&#10;Preheat oven to 180°C&#10;Season the chicken&#10;..."></textarea>
+      <p class="form-hint">Enter one step per line</p>
+    </div>
+    <p class="form-error" id="form-error"></p>
+    <button class="form-submit" onclick="submitRecipe()">Add to Wheel 🎡</button>
+  </div>
+</div>
+
+<script>
+const PALETTE = ["#e05c5c","#d4943a","#c8a020","#7dba6e","#5dae8b","#4a90d9","#a05cbf","#e8934a","#4ab5c8","#c06060","#7a8f2a","#a0522d"];
+let selectedColor = PALETTE[0];
+
+const RECIPES = [
+  { name:"Spaghetti Bolognese",category:"pasta",color:"#e05c5c",custom:false,desc:"A rich, slow-cooked Italian meat sauce over silky spaghetti.",time:{prep:"15 min",cook:"45 min"},ingredients:["400g spaghetti","500g ground beef","1 onion, diced","3 garlic cloves","400g crushed tomatoes","2 tbsp tomato paste","1 tsp dried oregano","Salt, pepper, olive oil","Parmesan to serve"],steps:["Sauté onion & garlic in olive oil until soft.","Add beef, brown all over.","Stir in tomato paste & crushed tomatoes.","Season with oregano, salt & pepper. Simmer 30 min.","Cook spaghetti al dente. Serve topped with sauce & Parmesan."]},
+  { name:"Creamy Carbonara",category:"pasta",color:"#d4943a",custom:false,desc:"Classic Roman pasta with silky egg sauce, crispy pancetta, and loads of black pepper.",time:{prep:"10 min",cook:"20 min"},ingredients:["400g spaghetti","150g pancetta","3 egg yolks + 1 whole egg","80g Pecorino Romano","Lots of black pepper","Salt"],steps:["Cook pasta. Reserve 1 cup pasta water.","Fry pancetta until crispy.","Whisk eggs with cheese and pepper.","Off heat, toss hot pasta with pancetta.","Add egg mix, splash pasta water, toss quickly until creamy."]},
+  { name:"Penne Arrabbiata",category:"pasta",color:"#c0392b",custom:false,desc:"Spicy tomato pasta with garlic and chilli. Quick, bold, and satisfying.",time:{prep:"5 min",cook:"20 min"},ingredients:["400g penne","400g crushed tomatoes","4 garlic cloves, sliced","1-2 red chillies","Olive oil","Fresh parsley","Salt"],steps:["Fry garlic and chilli in olive oil 2 min.","Add tomatoes, season, simmer 15 min.","Cook penne al dente.","Toss pasta in sauce, garnish with parsley."]},
+  { name:"Butter Chicken",category:"chicken",color:"#e8934a",custom:false,desc:"Tender chicken in a luscious spiced tomato and cream sauce. Serve with naan.",time:{prep:"20 min",cook:"35 min"},ingredients:["700g chicken thighs, cubed","400g crushed tomatoes","1 onion","3 garlic cloves","1 tbsp ginger","2 tsp garam masala","1 tsp cumin","1 tsp chilli powder","150ml cream","2 tbsp butter","Salt"],steps:["Brown chicken in butter, set aside.","Sauté onion, garlic, ginger.","Add spices, cook 1 min.","Add tomatoes, simmer 15 min.","Return chicken, add cream, simmer 10 min. Serve with rice or naan."]},
+  { name:"Lemon Herb Roast Chicken",category:"chicken",color:"#f0c040",custom:false,desc:"Juicy roast chicken with crispy skin, bright lemon, and fresh herbs.",time:{prep:"15 min",cook:"1 hr 20 min"},ingredients:["1 whole chicken (1.5kg)","1 lemon, halved","4 garlic cloves","Fresh rosemary & thyme","3 tbsp olive oil","Salt & pepper","Butter"],steps:["Preheat oven to 200°C.","Rub chicken with butter, olive oil, salt & pepper.","Stuff cavity with lemon & herbs.","Roast 1hr 20min until juices run clear.","Rest 10 min before carving."]},
+  { name:"Chicken Stir Fry",category:"chicken",color:"#7dba6e",custom:false,desc:"Quick wok-tossed chicken with crisp vegetables in a savory sauce.",time:{prep:"15 min",cook:"15 min"},ingredients:["500g chicken breast, sliced","2 cups mixed veg","3 tbsp soy sauce","1 tbsp oyster sauce","1 tsp sesame oil","2 garlic cloves","1 tbsp cornstarch","Vegetable oil","Rice to serve"],steps:["Marinate chicken in soy, cornstarch 10 min.","Stir fry chicken on high heat until cooked, set aside.","Fry garlic and veg 3 min.","Return chicken, add oyster sauce & sesame oil.","Toss everything together. Serve over rice."]},
+  { name:"Classic Beef Burger",category:"beef",color:"#a0522d",custom:false,desc:"Juicy homemade patties with all the classic toppings.",time:{prep:"15 min",cook:"15 min"},ingredients:["600g ground beef (80/20)","4 burger buns","4 slices cheddar","Lettuce, tomato, onion","Pickles","Ketchup & mustard","Salt & pepper"],steps:["Season beef, form into 4 patties. Make a thumb indent.","Grill or pan-fry 4 min per side.","Add cheese last 1 min.","Toast buns. Assemble with toppings of choice."]},
+  { name:"Beef Tacos",category:"beef",color:"#c8a020",custom:false,desc:"Seasoned ground beef in crispy shells with fresh toppings.",time:{prep:"10 min",cook:"20 min"},ingredients:["500g ground beef","8 taco shells","1 onion, diced","2 tsp cumin","2 tsp paprika","1 tsp garlic powder","400g diced tomatoes","Shredded lettuce","Sour cream, salsa, cheese"],steps:["Brown beef with onion until cooked.","Add spices and tomatoes. Simmer 10 min.","Warm taco shells.","Fill with meat, top with lettuce, cheese, sour cream & salsa."]},
+  { name:"Beef & Veg Stew",category:"beef",color:"#7a4a20",custom:false,desc:"Slow-cooked hearty stew with tender beef and root vegetables.",time:{prep:"20 min",cook:"2 hrs"},ingredients:["800g beef chuck, cubed","3 potatoes, chopped","2 carrots, sliced","2 celery stalks","1 onion","3 garlic cloves","2 cups beef stock","400g diced tomatoes","2 tbsp flour","Thyme, bay leaf","Salt & pepper"],steps:["Dust beef in flour. Brown in batches, set aside.","Sauté onion, garlic, celery.","Add carrots, potatoes, stock, tomatoes, herbs.","Return beef. Bring to boil, simmer low 1.5-2 hrs.","Season and serve with crusty bread."]},
+  { name:"Vegetable Curry",category:"veggie",color:"#5dae8b",custom:false,desc:"Fragrant, warming plant-based curry with chickpeas and seasonal veg.",time:{prep:"15 min",cook:"30 min"},ingredients:["1 can chickpeas","1 can coconut milk","400g diced tomatoes","1 onion","3 garlic cloves","1 tbsp ginger","2 tbsp curry powder","1 tsp turmeric","2 cups mixed veg","Rice to serve"],steps:["Sauté onion, garlic, ginger until soft.","Add curry powder & turmeric, cook 1 min.","Add tomatoes & coconut milk. Simmer 10 min.","Add chickpeas & veg. Simmer 15 min.","Serve over basmati rice."]},
+  { name:"Margherita Pizza",category:"veggie",color:"#e85c5c",custom:false,desc:"Classic Neapolitan pizza with crispy base, tangy tomato, and fresh mozzarella.",time:{prep:"20 min",cook:"15 min"},ingredients:["Pizza dough","200ml passata","200g fresh mozzarella","Fresh basil","2 tbsp olive oil","Salt"],steps:["Preheat oven to 250°C.","Stretch dough into a round.","Spread passata, season with salt.","Top with torn mozzarella.","Bake 12-15 min until bubbly. Finish with basil & olive oil."]},
+  { name:"Salmon & Roasted Veg",category:"fish",color:"#4a90d9",custom:false,desc:"Oven-baked salmon fillets on colourful roasted seasonal vegetables.",time:{prep:"15 min",cook:"25 min"},ingredients:["4 salmon fillets","2 capsicums","1 zucchini","1 red onion","Cherry tomatoes","3 tbsp olive oil","2 garlic cloves","Lemon","Fresh dill or parsley","Salt & pepper"],steps:["Preheat oven 200°C. Chop veg, toss with oil, garlic, salt.","Roast veg 15 min.","Place salmon on top of veg. Season, squeeze lemon.","Roast another 12-15 min until salmon flakes.","Garnish with herbs."]},
+];
+
+const CATEGORIES = [
+  {id:"all",label:"🍽️ All"},
+  {id:"pasta",label:"🍝 Pasta"},
+  {id:"chicken",label:"🍗 Chicken"},
+  {id:"beef",label:"🥩 Beef"},
+  {id:"veggie",label:"🥦 Veggie"},
+  {id:"fish",label:"🐟 Fish"},
+  {id:"other",label:"🍲 Other"},
+];
+
+let activeFilter = "all";
+let spinning = false;
+let currentAngle = 0;
+
+function getFiltered() {
+  return activeFilter === "all" ? RECIPES : RECIPES.filter(r => r.category === activeFilter);
+}
+function getCategoryLabel(id) {
+  return CATEGORIES.find(c => c.id === id)?.label || id;
+}
+
+// ── Filters + Add button ──────────────────────────────────────
+const topBar = document.getElementById("topBar");
+CATEGORIES.forEach(cat => {
+  const btn = document.createElement("button");
+  btn.className = "filter-btn" + (cat.id === "all" ? " active" : "");
+  btn.textContent = cat.label;
+  btn.id = "filter-" + cat.id;
+  btn.onclick = () => {
+    activeFilter = cat.id;
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentAngle = 0;
+    drawWheel();
+  };
+  topBar.appendChild(btn);
+});
+const addBtn = document.createElement("button");
+addBtn.className = "add-recipe-btn";
+addBtn.textContent = "➕ Add Recipe";
+addBtn.onclick = openAddModal;
+topBar.appendChild(addBtn);
+
+// ── Colour picker ─────────────────────────────────────────────
+const picker = document.getElementById("colorPicker");
+PALETTE.forEach((col, i) => {
+  const dot = document.createElement("div");
+  dot.className = "color-dot" + (i === 0 ? " selected" : "");
+  dot.style.background = col;
+  dot.onclick = () => {
+    selectedColor = col;
+    document.querySelectorAll(".color-dot").forEach(d => d.classList.remove("selected"));
+    dot.classList.add("selected");
+  };
+  picker.appendChild(dot);
+});
+
+// ── Canvas ────────────────────────────────────────────────────
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const cx = 170, cy = 170, r = 162;
+
+function lighten(hex) {
+  const rv = parseInt(hex.slice(1,3),16), gv = parseInt(hex.slice(3,5),16), bv = parseInt(hex.slice(5,7),16);
+  return `rgb(${Math.min(rv+50,255)},${Math.min(gv+50,255)},${Math.min(bv+50,255)})`;
+}
+
+function drawWheel(highlightIndex = -1) {
+  const meals = getFiltered();
+  ctx.clearRect(0, 0, 340, 340);
+  if (meals.length === 0) {
+    ctx.fillStyle = "#2a2a2a";
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#666"; ctx.font = "bold 16px Caveat, cursive";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("No meals in this category", cx, cy);
+    ctx.textBaseline = "alphabetic"; return;
+  }
+  const sliceAngle = (Math.PI * 2) / meals.length;
+  meals.forEach((meal, i) => {
+    const start = currentAngle + i * sliceAngle, end = start + sliceAngle;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, start, end); ctx.closePath();
+    ctx.fillStyle = i === highlightIndex ? lighten(meal.color) : meal.color; ctx.fill();
+    ctx.strokeStyle = "#1a1a1a"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(start + sliceAngle / 2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.font = `bold ${meals.length > 10 ? 10 : 13}px Caveat, cursive`;
+    ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 3;
+    ctx.fillText(meal.name, r - 10, 5); ctx.restore();
+  });
+  ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI*2);
+  ctx.fillStyle = "#1a1a1a"; ctx.fill();
+  ctx.strokeStyle = "#444"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = "#f5f0e8"; ctx.font = "bold 18px Lato, sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("🍴", cx, cy); ctx.textBaseline = "alphabetic";
+}
+
+// ── Spin ──────────────────────────────────────────────────────
+function spin() {
+  const meals = getFiltered();
+  if (meals.length === 0 || spinning) return;
+  spinning = true;
+  document.getElementById("spinBtn").disabled = true;
+  const extraSpins = (8 + Math.random() * 6) * Math.PI * 2;
+  const totalRotation = extraSpins + Math.random() * Math.PI * 2;
+  const duration = 4000 + Math.random() * 1500;
+  const t0 = performance.now(), a0 = currentAngle;
+  function easeOut(t) { return 1 - Math.pow(1-t, 4); }
+  function frame(now) {
+    const p = Math.min((now - t0) / duration, 1);
+    currentAngle = a0 + totalRotation * easeOut(p);
+    drawWheel();
+    if (p < 1) { requestAnimationFrame(frame); return; }
+    currentAngle = currentAngle % (Math.PI * 2);
+    const sa = (Math.PI * 2) / meals.length;
+    const norm = ((-currentAngle % (Math.PI*2)) + Math.PI*2) % (Math.PI*2);
+    const adj = (norm + Math.PI/2) % (Math.PI*2);
+    const index = Math.floor(adj / sa) % meals.length;
+    drawWheel(index);
+    openRecipeModal(meals[index]);
+    spinning = false;
+    document.getElementById("spinBtn").disabled = false;
+  }
+  requestAnimationFrame(frame);
+}
+
+// ── Recipe modal ──────────────────────────────────────────────
+function openRecipeModal(meal) {
+  document.getElementById("recipeContent").innerHTML = `
+    <span class="recipe-tag">${getCategoryLabel(meal.category)}</span>
+    ${meal.custom ? '<span class="custom-badge">your recipe</span>' : ''}
+    <div class="recipe-name">${meal.name}</div>
+    <p class="recipe-desc">${meal.desc}</p>
+    <div class="recipe-time">
+      <span>⏱ Prep: <b>${meal.time.prep}</b></span>
+      <span>🔥 Cook: <b>${meal.time.cook}</b></span>
+    </div>
+    <div class="recipe-ingredients">
+      <div class="recipe-section-title">Ingredients</div>
+      <ul>${meal.ingredients.map(i=>`<li>${i}</li>`).join("")}</ul>
+    </div>
+    <div class="recipe-section-title">Method</div>
+    <ol class="recipe-steps">${meal.steps.map(s=>`<li>${s}</li>`).join("")}</ol>
+  `;
+  document.getElementById("recipeModal").classList.add("open");
+}
+function closeRecipeModal() { document.getElementById("recipeModal").classList.remove("open"); }
+document.getElementById("recipeModal").addEventListener("click", function(e) { if(e.target===this) closeRecipeModal(); });
+
+// ── Add Recipe modal ──────────────────────────────────────────
+function openAddModal() { document.getElementById("addModal").classList.add("open"); }
+function closeAddModal() {
+  document.getElementById("addModal").classList.remove("open");
+  document.getElementById("form-error").textContent = "";
+}
+document.getElementById("addModal").addEventListener("click", function(e) { if(e.target===this) closeAddModal(); });
+
+function submitRecipe() {
+  const name = document.getElementById("f-name").value.trim();
+  const category = document.getElementById("f-category").value;
+  const desc = document.getElementById("f-desc").value.trim();
+  const prep = document.getElementById("f-prep").value.trim();
+  const cook = document.getElementById("f-cook").value.trim();
+  const ingRaw = document.getElementById("f-ingredients").value.trim();
+  const stepsRaw = document.getElementById("f-steps").value.trim();
+  const errEl = document.getElementById("form-error");
+  if (!name) { errEl.textContent = "Please enter a recipe name."; return; }
+  if (!ingRaw) { errEl.textContent = "Please add at least one ingredient."; return; }
+  if (!stepsRaw) { errEl.textContent = "Please add at least one method step."; return; }
+  errEl.textContent = "";
+
+  RECIPES.push({
+    name, category, color: selectedColor, custom: true,
+    desc: desc || "A homemade favourite.",
+    time: { prep: prep || "?", cook: cook || "?" },
+    ingredients: ingRaw.split("\n").map(s=>s.trim()).filter(Boolean),
+    steps: stepsRaw.split("\n").map(s=>s.trim()).filter(Boolean),
+  });
+
+  ["f-name","f-desc","f-prep","f-cook","f-ingredients","f-steps"].forEach(id => document.getElementById(id).value = "");
+  selectedColor = PALETTE[0];
+  document.querySelectorAll(".color-dot").forEach((d,i) => d.classList.toggle("selected", i===0));
+
+  closeAddModal();
+  currentAngle = 0;
+  drawWheel();
+
+  const toast = document.createElement("div");
+  toast.textContent = `✅ "${name}" added to the wheel!`;
+  Object.assign(toast.style, { position:"fixed", bottom:"2rem", left:"50%", transform:"translateX(-50%)", background:"#2e2e2e", border:"1px solid #3a3a3a", color:"#f5f0e8", padding:"0.7rem 1.4rem", borderRadius:"2rem", fontFamily:"Caveat, cursive", fontSize:"1.1rem", zIndex:"999", boxShadow:"0 4px 20px rgba(0,0,0,0.4)", transition:"opacity 0.5s" });
+  document.body.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = "0"; setTimeout(() => toast.remove(), 500); }, 2500);
+}
+
+drawWheel();
+</script>
+</body>
+</html>
