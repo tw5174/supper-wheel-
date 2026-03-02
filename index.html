@@ -181,8 +181,6 @@ const RECIPES = [
   { name:"Classic Beef Burger",category:"beef",color:"#a0522d",custom:false,desc:"Juicy homemade patties with all the classic toppings.",time:{prep:"15 min",cook:"15 min"},ingredients:["600g ground beef (80/20)","4 burger buns","4 slices cheddar","Lettuce, tomato, onion","Pickles","Ketchup & mustard","Salt & pepper"],steps:["Season beef, form into 4 patties. Make a thumb indent.","Grill or pan-fry 4 min per side.","Add cheese last 1 min.","Toast buns. Assemble with toppings of choice."]},
   { name:"Beef Tacos",category:"beef",color:"#c8a020",custom:false,desc:"Seasoned ground beef in crispy shells with fresh toppings.",time:{prep:"10 min",cook:"20 min"},ingredients:["500g ground beef","8 taco shells","1 onion, diced","2 tsp cumin","2 tsp paprika","1 tsp garlic powder","400g diced tomatoes","Shredded lettuce","Sour cream, salsa, cheese"],steps:["Brown beef with onion until cooked.","Add spices and tomatoes. Simmer 10 min.","Warm taco shells.","Fill with meat, top with lettuce, cheese, sour cream & salsa."]},
   { name:"Beef & Veg Stew",category:"beef",color:"#7a4a20",custom:false,desc:"Slow-cooked hearty stew with tender beef and root vegetables.",time:{prep:"20 min",cook:"2 hrs"},ingredients:["800g beef chuck, cubed","3 potatoes, chopped","2 carrots, sliced","2 celery stalks","1 onion","3 garlic cloves","2 cups beef stock","400g diced tomatoes","2 tbsp flour","Thyme, bay leaf","Salt & pepper"],steps:["Dust beef in flour. Brown in batches, set aside.","Sauté onion, garlic, celery.","Add carrots, potatoes, stock, tomatoes, herbs.","Return beef. Bring to boil, simmer low 1.5-2 hrs.","Season and serve with crusty bread."]},
-  { name:"Vegetable Curry",category:"veggie",color:"#5dae8b",custom:false,desc:"Fragrant, warming plant-based curry with chickpeas and seasonal veg.",time:{prep:"15 min",cook:"30 min"},ingredients:["1 can chickpeas","1 can coconut milk","400g diced tomatoes","1 onion","3 garlic cloves","1 tbsp ginger","2 tbsp curry powder","1 tsp turmeric","2 cups mixed veg","Rice to serve"],steps:["Sauté onion, garlic, ginger until soft.","Add curry powder & turmeric, cook 1 min.","Add tomatoes & coconut milk. Simmer 10 min.","Add chickpeas & veg. Simmer 15 min.","Serve over basmati rice."]},
-  { name:"Margherita Pizza",category:"veggie",color:"#e85c5c",custom:false,desc:"Classic Neapolitan pizza with crispy base, tangy tomato, and fresh mozzarella.",time:{prep:"20 min",cook:"15 min"},ingredients:["Pizza dough","200ml passata","200g fresh mozzarella","Fresh basil","2 tbsp olive oil","Salt"],steps:["Preheat oven to 250°C.","Stretch dough into a round.","Spread passata, season with salt.","Top with torn mozzarella.","Bake 12-15 min until bubbly. Finish with basil & olive oil."]},
   { name:"Salmon & Roasted Veg",category:"fish",color:"#4a90d9",custom:false,desc:"Oven-baked salmon fillets on colourful roasted seasonal vegetables.",time:{prep:"15 min",cook:"25 min"},ingredients:["4 salmon fillets","2 capsicums","1 zucchini","1 red onion","Cherry tomatoes","3 tbsp olive oil","2 garlic cloves","Lemon","Fresh dill or parsley","Salt & pepper"],steps:["Preheat oven 200°C. Chop veg, toss with oil, garlic, salt.","Roast veg 15 min.","Place salmon on top of veg. Season, squeeze lemon.","Roast another 12-15 min until salmon flakes.","Garnish with herbs."]},
 ];
 
@@ -191,7 +189,6 @@ const CATEGORIES = [
   {id:"pasta",label:"🍝 Pasta"},
   {id:"chicken",label:"🍗 Chicken"},
   {id:"beef",label:"🥩 Beef"},
-  {id:"veggie",label:"🥦 Veggie"},
   {id:"fish",label:"🐟 Fish"},
   {id:"other",label:"🍲 Other"},
 ];
@@ -223,11 +220,6 @@ CATEGORIES.forEach(cat => {
   };
   topBar.appendChild(btn);
 });
-const addBtn = document.createElement("button");
-addBtn.className = "add-recipe-btn";
-addBtn.textContent = "➕ Add Recipe";
-addBtn.onclick = openAddModal;
-topBar.appendChild(addBtn);
 
 // ── Colour picker ─────────────────────────────────────────────
 const picker = document.getElementById("colorPicker");
@@ -337,41 +329,6 @@ function openRecipeModal(meal) {
 function closeRecipeModal() { document.getElementById("recipeModal").classList.remove("open"); }
 document.getElementById("recipeModal").addEventListener("click", function(e) { if(e.target===this) closeRecipeModal(); });
 
-// ── Add Recipe modal ──────────────────────────────────────────
-function openAddModal() { document.getElementById("addModal").classList.add("open"); }
-function closeAddModal() {
-  document.getElementById("addModal").classList.remove("open");
-  document.getElementById("form-error").textContent = "";
-}
-document.getElementById("addModal").addEventListener("click", function(e) { if(e.target===this) closeAddModal(); });
-
-function submitRecipe() {
-  const name = document.getElementById("f-name").value.trim();
-  const category = document.getElementById("f-category").value;
-  const desc = document.getElementById("f-desc").value.trim();
-  const prep = document.getElementById("f-prep").value.trim();
-  const cook = document.getElementById("f-cook").value.trim();
-  const ingRaw = document.getElementById("f-ingredients").value.trim();
-  const stepsRaw = document.getElementById("f-steps").value.trim();
-  const errEl = document.getElementById("form-error");
-  if (!name) { errEl.textContent = "Please enter a recipe name."; return; }
-  if (!ingRaw) { errEl.textContent = "Please add at least one ingredient."; return; }
-  if (!stepsRaw) { errEl.textContent = "Please add at least one method step."; return; }
-  errEl.textContent = "";
-
-  RECIPES.push({
-    name, category, color: selectedColor, custom: true,
-    desc: desc || "A homemade favourite.",
-    time: { prep: prep || "?", cook: cook || "?" },
-    ingredients: ingRaw.split("\n").map(s=>s.trim()).filter(Boolean),
-    steps: stepsRaw.split("\n").map(s=>s.trim()).filter(Boolean),
-  });
-
-  ["f-name","f-desc","f-prep","f-cook","f-ingredients","f-steps"].forEach(id => document.getElementById(id).value = "");
-  selectedColor = PALETTE[0];
-  document.querySelectorAll(".color-dot").forEach((d,i) => d.classList.toggle("selected", i===0));
-
-  closeAddModal();
   currentAngle = 0;
   drawWheel();
 
